@@ -77,12 +77,32 @@ export function fitTorsoGeometry(source) {
   return geometry;
 }
 
+function markTorsoCover(geometry, armBones) {
+  const skinIndex = geometry.getAttribute('skinIndex');
+  const skinWeight = geometry.getAttribute('skinWeight');
+  if (!skinIndex || !skinWeight) return;
+  const arms = new Set(armBones.filter(index => index >= 0));
+  const cover = new Float32Array(skinIndex.count);
+  for (let i = 0; i < skinIndex.count; i++) {
+    let arm = 0;
+    const indices = [skinIndex.getX(i), skinIndex.getY(i), skinIndex.getZ(i), skinIndex.getW(i)]
+      .map(index => Math.round(index));
+    const weights = [skinWeight.getX(i), skinWeight.getY(i), skinWeight.getZ(i), skinWeight.getW(i)];
+    for (let k = 0; k < 4; k++) {
+      if (arms.has(indices[k])) arm += weights[k];
+    }
+    // 1 = may hide under cloth; 0 = keep (arms).
+    cover[i] = arm >= .35 ? 0 : 1;
+  }
+  geometry.setAttribute('fittingCover', new THREE.BufferAttribute(cover, 1));
+}
+
 function restoreSkinMaterial(material, jacketCoverage) {
   if (!material.isMToonMaterial) return;
   const compile = material.onBeforeCompile.bind(material);
   const programKey = material.customProgramCacheKey.bind(material);
   material.customProgramCacheKey = () => programKey() + ':fitting-body-skin' +
-    (jacketCoverage ? ':jacket-pants' : '');
+    (jacketCoverage ? ':pants-cover-v2' : '');
   material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
     shader.vertexShader = 'varying vec3 fittingRestPosition;\n' + shader.vertexShader.replace(
@@ -119,54 +139,50 @@ function restoreSkinMaterial(material, jacketCoverage) {
       shader.uniforms.fittingJacket = { value: jacketCoverage.range };
       shader.uniforms.fittingWrists = { value: jacketCoverage.wrists };
       shader.uniforms.fittingPants = { value: jacketCoverage.pants };
-      shader.vertexShader = 'varying float fittingWorldHeight;\n' + shader.vertexShader.replace(
-        '#include <skinning_vertex>', '#include <skinning_vertex>\nfittingWorldHeight = (modelMatrix * vec4(transformed, 1.0)).y;',
-      );
-      // Hide skin only inside the covered band [pantLow, pantHigh]. Disabled when high <= low.
-      shader.fragmentShader = 'varying float fittingWorldHeight;\nuniform vec3 fittingJacket;\nuniform vec2 fittingWrists;\nuniform vec2 fittingPants;\n' +
+      shader.vertexShader = 'attribute float fittingCover;\nvarying float fittingWorldHeight;\nvarying float fittingCoverFlag;\n' +
+        shader.vertexShader.replace(
+          '#include <skinning_vertex>',
+          `#include <skinning_vertex>
+fittingWorldHeight = (modelMatrix * vec4(transformed, 1.0)).y;
+fittingCoverFlag = fittingCover;`,
+        );
+      // Pants/skirt only — never discard torso under jackets. Hollow necklines / midriff
+      // gaps came from wiping the whole body above jacketHem.
+      // fittingCoverFlag is 0 on arm verts so hanging arms survive the hip X band.
+      shader.fragmentShader = 'varying float fittingWorldHeight;\nvarying float fittingCoverFlag;\nuniform vec3 fittingJacket;\nuniform vec2 fittingWrists;\nuniform vec2 fittingPants;\n' +
         shader.fragmentShader.replace('#include <clipping_planes_fragment>', `
           #include <clipping_planes_fragment>
-          float jacketHem = fittingWorldHeight >= fittingJacket.z ? fittingJacket.y : fittingJacket.x;
           float pantLow = fittingPants.x;
           float pantHigh = fittingPants.y;
           float side = abs(fittingRestPosition.x);
-          float wrist = fittingRestPosition.x >= 0.0 ? fittingWrists.x : fittingWrists.y;
-          // Match clavicle collars (sleeveOpening.top ~1.370) — old 1.386 hid neck.
-          bool belowCollar = fittingRestPosition.y < 1.348 ||
-            (fittingRestPosition.y < 1.368 && side > .050);
-          if (fittingRestPosition.y > jacketHem && side < wrist && belowCollar) discard;
-          if (pantHigh > pantLow &&
+          bool torsoSkin = fittingCoverFlag > .5;
+          if (torsoSkin && pantHigh > pantLow &&
               fittingRestPosition.y > pantLow && fittingRestPosition.y < pantHigh &&
-              side < .17) discard;
+              side < .155) discard;
         `);
     }
   };
 }
 
-export function createTorsoGeometry(joints) {
+export function createTorsoGeometry() {
   const sides = 48;
   const positions = [];
   const indices = [];
-  const weights = [];
-  const skinIndices = [];
-  // Keep the fill above the leg split and below the clavicle.
-  const rows = torsoSections.filter(([y]) => y >= .97 && y <= 1.335);
+  // Fill from waist into the open-collar zone so looking down a neckline shows real flesh.
+  const rows = torsoSections.filter(([y]) => y >= .97 && y <= 1.375);
   function addPoint(x, y, z) {
     positions.push(x, y, z);
-    const blend = THREE.MathUtils.smoothstep(y, 1.015, 1.30);
-    skinIndices.push(joints.hips, joints.chest, 0, 0);
-    weights.push(1 - blend, blend, 0, 0);
   }
   for (const [y, width, back, front] of rows) {
-    // Stronger inset under clothing bands (hips + bust) so skin fill never wins z-fights.
-    const hipInset = .016 * THREE.MathUtils.smoothstep(y, .85, .95) *
+    // Light inset — readable as a body under cloth, not a hollow tube.
+    const hipInset = .008 * THREE.MathUtils.smoothstep(y, .85, .95) *
       (1 - THREE.MathUtils.smoothstep(y, 1.08, 1.16));
-    const bustInset = THREE.MathUtils.lerp(.010, .018, THREE.MathUtils.smoothstep(y, 1.20, 1.30));
+    const bustInset = THREE.MathUtils.lerp(.004, .008, THREE.MathUtils.smoothstep(y, 1.20, 1.32));
     const inset = Math.max(hipInset, bustInset);
     for (let side = 0; side < sides; side++) {
       const angle = side * Math.PI * 2 / sides;
-      addPoint(Math.max(.018, width - inset * .55) * Math.sin(angle), y, (front + back) * .5 +
-        Math.max(.016, (front - back) * .5 - inset) * Math.cos(angle));
+      addPoint(Math.max(.02, width - inset * .45) * Math.sin(angle), y, (front + back) * .5 +
+        Math.max(.018, (front - back) * .5 - inset) * Math.cos(angle));
     }
   }
   for (let row = 0; row < rows.length - 1; row++) {
@@ -187,8 +203,6 @@ export function createTorsoGeometry(joints) {
   }
   return new THREE.BufferGeometry()
     .setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    .setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4))
-    .setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4))
     .setIndex(indices);
 }
 
@@ -198,9 +212,26 @@ export function restoreFittingBody(avatar, body) {
     if (mesh.isSkinnedMesh && mesh.material.name !== 'Material_accessories') meshes.push(mesh);
   });
   if (!meshes.length) return;
+  const { skeleton } = meshes[0];
+  const boneIndex = name => {
+    const node = avatar.humanoid.getRawBoneNode(name) || avatar.humanoid.getBoneNode(name);
+    if (!node) return -1;
+    let index = skeleton.bones.indexOf(node);
+    if (index >= 0) return index;
+    // Some VRM skins reference a different bone object than getRawBoneNode.
+    const needle = node.name?.toLowerCase() || '';
+    return skeleton.bones.findIndex(bone => bone === node ||
+      bone.name === node.name ||
+      (needle && bone.name?.toLowerCase().includes(name.toLowerCase())));
+  };
+  const armList = [
+    boneIndex('leftUpperArm'), boneIndex('leftLowerArm'), boneIndex('leftHand'),
+    boneIndex('rightUpperArm'), boneIndex('rightLowerArm'), boneIndex('rightHand'),
+  ];
   const materials = new Set();
   for (const mesh of meshes) {
     mesh.geometry = fitTorsoGeometry(mesh.geometry);
+    markTorsoCover(mesh.geometry, armList);
     materials.add(mesh.material);
   }
   const wrist = side => Math.abs(avatar.scene.worldToLocal(
@@ -217,27 +248,29 @@ export function restoreFittingBody(avatar, body) {
     restoreSkinMaterial(material, jacketCoverage);
   }
 
-  const { skeleton } = meshes[0];
-  const hips = skeleton.bones.indexOf(avatar.humanoid.getRawBoneNode('hips'));
-  const chest = skeleton.bones.indexOf(avatar.humanoid.getRawBoneNode('chest'));
-  if (hips < 0 || chest < 0) return;
-  const geometry = createTorsoGeometry({ hips, chest });
+  // Parent a solid fill to hips — skinned FittingTorso collapsed under VRM bind matrices
+  // and left open collars looking into an empty tube.
+  const hipsBone = avatar.humanoid.getRawBoneNode('hips') || avatar.humanoid.getBoneNode('hips');
+  if (!hipsBone) return jacketCoverage;
+  avatar.scene.updateMatrixWorld(true);
+  hipsBone.updateWorldMatrix(true, false);
+  const geometry = createTorsoGeometry();
+  geometry.applyMatrix4(new THREE.Matrix4().copy(hipsBone.matrixWorld).invert());
   geometry.computeVertexNormals();
+  // Match face skin shading; never attach pant/jacket discard — fill must stay under cloth.
   const sourceMaterial = meshes[0].material;
   const material = sourceMaterial.isMToonMaterial ? sourceMaterial.clone() :
-    new THREE.MeshStandardMaterial({ color: skinColor, roughness: .86 });
+    new THREE.MeshStandardMaterial({ color: skinColor, roughness: .86, side: THREE.DoubleSide });
   if (material.isMToonMaterial) {
     material.map = null;
     material.shadeMultiplyTexture = null;
     material.color.copy(skinColor);
     material.shadeColorFactor.copy(skinShade);
-    // Same jacket discard as upper body — otherwise FittingTorso bust shelves through tops.
-    restoreSkinMaterial(material, jacketCoverage);
+    material.side = THREE.DoubleSide;
   }
-  const torso = new THREE.SkinnedMesh(geometry, material);
+  const torso = new THREE.Mesh(geometry, material);
   torso.name = 'FittingTorso';
   torso.frustumCulled = false;
-  avatar.scene.add(torso);
-  torso.bind(skeleton, meshes[0].bindMatrix);
+  hipsBone.add(torso);
   return jacketCoverage;
 }

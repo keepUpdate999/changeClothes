@@ -305,10 +305,9 @@ export function prepareWardrobe(avatar) {
     // Cover band [low, high]: hide skin under cloth; show calves below skirt/feet below pants.
     // high <= low disables the band (must not use high=2 — that erased the whole body).
     let pantLow = 2, pantHigh = 1;
-    // pantHigh must sit under the visible waistband — too high eats the midriff gap
-    // on cropped jackets.
-    if (hasPants) { pantLow = .16; pantHigh = 1.105; }
-    else if (hasSkirt) { pantLow = .50; pantHigh = 1.10; }
+    // pantHigh under the waistband — stay below cropped jacket hems so midriff skin remains.
+    if (hasPants) { pantLow = .16; pantHigh = 1.08; }
+    else if (hasSkirt) { pantLow = .50; pantHigh = 1.085; }
     else if (hasDress) { pantLow = .12; pantHigh = 1.255; }
     return { look, materials: new Set(look.children.map(part => part.material)),
       jacketHem: outerwear[items[0]] ? outerwear[items[0]].hem + .012 : 2,
