@@ -512,13 +512,13 @@ function start() {
     }
   }
 
-  fetch('/local-avatar.vrm').then(async response => {
-    if (!response.ok || !response.headers.get('content-type')?.includes('model/gltf-binary')) {
+  fetch('/avatar.vrm').then(async response => {
+    if (!response.ok) {
       if (!request) status.textContent = '请选择本地 VRM 开始预览';
       return;
     }
     if (request) return;
-    status.textContent = '正在读取本地角色…';
+    status.textContent = '正在读取默认角色…';
     const file = await response.blob();
     if (!request) await importAvatar(file, 'avatar.vrm');
   }).catch(() => {

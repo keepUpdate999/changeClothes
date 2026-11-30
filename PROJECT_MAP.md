@@ -15,12 +15,13 @@
 | `src/scene/look-preview.js` | 从当前角色生成头像和试穿缩略图 |
 | `public/fitting-room.webp`、`src/scene/studio.js` | 固定摄影棚背景与 3D 角色脚底阴影 |
 | `src/wardrobe.js`、`public/wardrobe/` | 模型适配服装、分类、裁切、服装图和纹理 |
-| `vite.config.js` | 在本机开发或预览时读取用户指定的角色文件 |
+| `public/avatar.vrm` | 默认 CharaKit 角色，克隆后即可直接预览 |
+| `vite.config.js` | Vite 配置 |
 | `tests/` | 取景及换装网格回归，通过 npm test 运行 |
 | `docs/superpowers/plans/` | 参考视频、资产情况、后续实现和验收计划 |
 | `generated/` | 历史商品图处理结果 |
 
-本机启动时从指定 CharaKit 工作目录读取 `work/review.vrm`。衣橱按该版本的底模资产识别，吊带沿摆好姿势的肩部网格测量，其他模型仍可通过 VRM 文件选择器预览。
+启动后自动加载 `public/avatar.vrm`。衣橱按该版本的底模资产识别，吊带沿摆好姿势的肩部网格测量，其他模型仍可通过 VRM 文件选择器预览。
 
 <!-- project-context-map:generated:start -->
 ## Machine-maintained structure snapshot
