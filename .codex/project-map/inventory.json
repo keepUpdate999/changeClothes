@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-30T09:17:56+00:00",
+  "path_digest": "126d6ac0409d58d2580c9997e7740d4608bef9d9eb28da46a4476f0447a15d58",
+  "last_change": {
+    "added": 1,
+    "removed": 0
+  },
+  "files": [
+    {
+      "path": ".codex/project-map/config.json"
+    },
+    {
+      "path": ".codex/project-map/inventory.json"
+    },
+    {
+      "path": ".gitignore"
+    },
+    {
+      "path": "design-qa.md"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-28-3d-wardrobe-development.md"
+    },
+    {
+      "path": "index.html"
+    },
+    {
+      "path": "package-lock.json"
+    },
+    {
+      "path": "package.json"
+    },
+    {
+      "path": "PROJECT_MAP.md"
+    },
+    {
+      "path": "public/fitting-room.webp"
+    },
+    {
+      "path": "public/wardrobe/blazer-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/blazer.webp"
+    },
+    {
+      "path": "public/wardrobe/bomber-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/bomber.webp"
+    },
+    {
+      "path": "public/wardrobe/cargo-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/cargo.webp"
+    },
+    {
+      "path": "public/wardrobe/creamCardigan-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/creamCardigan.webp"
+    },
+    {
+      "path": "public/wardrobe/denim-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/denim.webp"
+    },
+    {
+      "path": "public/wardrobe/leggings-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/leggings.webp"
+    },
+    {
+      "path": "public/wardrobe/oatPants-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/oatPants.webp"
+    },
+    {
+      "path": "public/wardrobe/oatTop-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/oatTop.webp"
+    },
+    {
+      "path": "public/wardrobe/pleats-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/pleats.webp"
+    },
+    {
+      "path": "public/wardrobe/satin-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/satin.webp"
+    },
+    {
+      "path": "public/wardrobe/silkPants-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/silkPants.webp"
+    },
+    {
+      "path": "public/wardrobe/silkShirt-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/silkShirt.webp"
+    },
+    {
+      "path": "public/wardrobe/tailoredPants-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/tailoredPants.webp"
+    },
+    {
+      "path": "public/wardrobe/tank-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/tank.webp"
+    },
+    {
+      "path": "public/wardrobe/violetJacket-fabric.webp"
+    },
+    {
+      "path": "public/wardrobe/violetJacket.webp"
+    },
+    {
+      "path": "src/avatar/display-detail.js"
+    },
+    {
+      "path": "src/avatar/fitted-trousers.js"
+    },
+    {
+      "path": "src/avatar/fitting-body.js"
+    },
+    {
+      "path": "src/avatar/garment-geometry.js"
+    },
+    {
+      "path": "src/avatar/load-avatar.js"
+    },
+    {
+      "path": "src/main.js"
+    },
+    {
+      "path": "src/scene/camera-presets.js"
+    },
+    {
+      "path": "src/scene/look-preview.js"
+    },
+    {
+      "path": "src/scene/studio.js"
+    },
+    {
+      "path": "src/style.css"
+    },
+    {
+      "path": "src/wardrobe.js"
+    },
+    {
+      "path": "tests/camera.test.js"
+    },
+    {
+      "path": "tests/fitting-body.test.js"
+    },
+    {
+      "path": "vite.config.js"
+    },
+    {
+      "path": "启动换装工作室.cmd"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "map": "PROJECT_MAP.md",
+  "scopes": [
+    "."
+  ],
+  "exclude_names": [
+    ".git",
+    ".hg",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    ".venv",
+    "__pycache__",
+    "build",
+    "coverage",
+    "dist",
+    "node_modules",
+    "target",
+    "vendor",
+    "generated"
+  ]
+}
